@@ -9,11 +9,15 @@ struct NotificationsTab: View {
     var body: some View {
         PreferencesGroupedForm {
             Section(header: Text("preferences_notifications_alerts_title".loco())) {
-                JoinEventNotificationPicker()
+                FullscreenNotificationPicker()
+            }
+
+            Section(header: Text("preferences_fullscreen_alert_title".loco())) {
+                FullscreenAlertOptionsPicker()
             }
 
             Section {
-                FullscreenNotificationPicker()
+                JoinEventNotificationPicker()
             }
 
             Section {

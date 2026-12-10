@@ -10,6 +10,7 @@ import AppKit
 import Combine
 import Defaults
 import KeyboardShortcuts
+import SwiftUI
 import UserNotifications
 
 @MainActor
@@ -37,7 +38,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // don't trigger onboarding, status bar setup, or calendar sync.
         guard !AppMessageCenter.shouldSuppressSystemUI() else { return }
 
-        patronageService.start()
+        // Franklin's fork: no StoreKit patronage (no App Store calls at launch).
 
         // Migrate legacy per-provider browser keys → providerBrowsers map
         MeetingOpenPreferencesMigration.migrateDefaultsIfNeeded()
@@ -161,6 +162,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             isScreenLocked: { [weak model] in model?.state.screenIsLocked ?? false },
             send: { [weak model] action in model?.send(action) },
             showFullscreen: { [weak self] event in
+                // A paused alert is skipped, not delayed.
+                guard !FullscreenAlertPause.isPaused(now: Date()) else { return }
                 self?.windowCoordinator.openFullscreenNotificationWindow(event: event)
             },
             runEventStartScript: { event in
@@ -322,8 +325,57 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     ) {
         if let string = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
             let url = URL(string: string) {
+            // Franklin's fork: `open meetingbar://preview-alert` shows a demo
+            // fullscreen alert, to check its look without waiting for a meeting.
+            if url.scheme == "meetingbar", url.host == "preview-alert" {
+                windowCoordinator.openFullscreenNotificationWindow(event: Self.demoAlertEvent())
+                return
+            }
+            // `open meetingbar://render-alert` writes the demo alert, drawn on a
+            // dark background, to a PNG in the app's temporary folder.
+            if url.scheme == "meetingbar", url.host == "render-alert" {
+                renderDemoAlert()
+                return
+            }
             appModel?.send(.openRoute(urlHandler.route(for: url)))
         }
+    }
+
+    private func renderDemoAlert() {
+        guard #available(macOS 13, *) else { return }
+        let model = FullscreenAlertModel(event: Self.demoAlertEvent(), actions: FullscreenAlertActions())
+        let view = FullscreenNotification(model: model)
+            .frame(width: 1728, height: 1117)
+            .background(Color(white: 0.12))
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 1
+        guard let image = renderer.nsImage,
+              let tiff = image.tiffRepresentation,
+              let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
+        else { return }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("meetingbar-alert.png")
+        try? png.write(to: url)
+    }
+
+    private static func demoAlertEvent() -> MBEvent {
+        let calendar = MBCalendar(
+            title: "Demo", id: "demo_calendar", source: nil, email: nil, color: .orange)
+        let start = Date().addingTimeInterval(10 * 60)
+        return MBEvent(
+            id: "meetingbar_demo_alert_\(Int(start.timeIntervalSince1970))",
+            lastModifiedDate: nil,
+            title: "Demo meeting",
+            status: .confirmed,
+            notes: "Agenda\n- First point\n- Second point",
+            location: "Room 1",
+            url: URL(string: "https://zoom.us/j/5551112222"),
+            organizer: nil,
+            startDate: start,
+            endDate: start.addingTimeInterval(30 * 60),
+            isAllDay: false,
+            recurrent: false,
+            calendar: calendar
+        )
     }
 
     @objc

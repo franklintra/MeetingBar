@@ -46,9 +46,11 @@ enum FullscreenNotificationEligibilityPolicy {
         fullscreenNotificationsEnabled: Bool,
         includesEventsWithoutMeetingLink: Bool
     ) -> Bool {
-        guard fullscreenNotificationsEnabled else { return false }
+        // A fullscreen alert for an all-day event would cover the screen at
+        // midnight or on wake for something that has no start time: never.
+        guard fullscreenNotificationsEnabled, !isAllDay else { return false }
         if hasMeetingLink { return true }
-        return includesEventsWithoutMeetingLink && !isAllDay
+        return includesEventsWithoutMeetingLink
     }
 }
 

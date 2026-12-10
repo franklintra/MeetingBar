@@ -68,6 +68,7 @@ struct NotificationSettings: Equatable {
     var fullscreenNotification: Bool
     var fullscreenNotificationTime: TimeBeforeEvent
     var fullscreenNotificationsForEventsWithoutMeetingLink: Bool
+    var fullscreenIncludesTravelTime: Bool = false
 }
 
 struct MeetingSettings: Equatable {
@@ -116,6 +117,7 @@ extension AppSettings {
             .endOfEventNotification, .endOfEventNotificationTime,
             .fullscreenNotification, .fullscreenNotificationTime,
             .fullscreenNotificationsForEventsWithoutMeetingLink,
+            .fullscreenIncludesTravelTime,
             .automaticEventJoin, .automaticEventJoinTime,
             .runEventStartScript, .eventStartScriptTime, .eventStartScriptLocation,
             .eventTitleFormat,
@@ -198,7 +200,8 @@ extension AppSettings {
                 fullscreenNotification: Defaults[.fullscreenNotification],
                 fullscreenNotificationTime: Defaults[.fullscreenNotificationTime],
                 fullscreenNotificationsForEventsWithoutMeetingLink:
-                    Defaults[.fullscreenNotificationsForEventsWithoutMeetingLink]
+                    Defaults[.fullscreenNotificationsForEventsWithoutMeetingLink],
+                fullscreenIncludesTravelTime: Defaults[.fullscreenIncludesTravelTime]
             ),
             meetings: MeetingSettings(
                 createMeetingService: Defaults[.createMeetingService],

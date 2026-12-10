@@ -267,7 +267,8 @@ extension NotificationPlanningEvent {
             status: event.status == .canceled ? .canceled : .active,
             participationStatus: event.participationStatus == .declined ? .declined : .active,
             isAllDay: event.isAllDay,
-            hasMeetingLink: event.meetingLink != nil
+            hasMeetingLink: event.meetingLink != nil,
+            travelTime: event.travelTime
         )
     }
 }
@@ -316,6 +317,8 @@ private enum NotificationContent {
         case .minuteBefore: return "notifications_event_start_one_minute_body".loco()
         case .threeMinuteBefore: return "notifications_event_start_three_minutes_body".loco()
         case .fiveMinuteBefore: return "notifications_event_start_five_minutes_body".loco()
+        case .tenMinutesBefore, .fifteenMinutesBefore, .thirtyMinutesBefore:
+            return "notifications_event_start_soon_body".loco()
         }
     }
 
@@ -359,6 +362,7 @@ extension NotificationPlanningSettings {
             dismissedEventIDs: Set(events.dismissedEvents.map(\.id)),
             fullscreenNotificationsForEventsWithoutMeetingLink:
                 notif.fullscreenNotificationsForEventsWithoutMeetingLink,
+            fullscreenIncludesTravelTime: notif.fullscreenIncludesTravelTime,
             hideMeetingTitle: statusBar.hideMeetingTitle,
             eventStartBody: NotificationContent.startBody(
                 for: notif.joinEventNotificationTime),

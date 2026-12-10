@@ -110,6 +110,7 @@ final class StatusBarItemController {
             .timeFormat, .bookmarks,
             .pastEventsAppereance, .declinedEventsAppereance,
             .showTimelineInMenu, .eventTitleFormat,
+            .menuBarIconOnly, .fullscreenAlertsPausedUntil,
             options: []
         )
         .receive(on: DispatchQueue.main)
@@ -193,6 +194,25 @@ final class StatusBarItemController {
         button.setAccessibilityValue(nil)
         button.alignment = .center
         button.cell?.lineBreakMode = .byTruncatingTail
+
+        // Franklin's fork: a bell and nothing else, like a classic meeting
+        // reminder. The tooltip still names the next event.
+        if Defaults[.menuBarIconOnly] {
+            removeStackedHostingView()
+            let paused = FullscreenAlertPause.isPaused(now: Date())
+            let image = NSImage(
+                systemSymbolName: paused ? "bell.slash" : "bell",
+                accessibilityDescription: "MeetingBar"
+            )
+            image?.isTemplate = true
+            button.image = image
+            button.imagePosition = .imageOnly
+            if presentation.mode == .nextEvent {
+                button.toolTip = presentation.tooltip
+            }
+            ensureStatusBarButtonIsVisible(button)
+            return
+        }
 
         // The stacked (time-under-title) layout is drawn by a SwiftUI hosting
         // view for crisp two-line rendering; every other layout uses the
@@ -424,6 +444,20 @@ final class StatusBarItemController {
     @objc
     func rateApp() {
         Links.rateAppInAppStore.openInDefaultBrowser()
+    }
+
+    @objc
+    func pauseAlertsAction(sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let option = FullscreenAlertPause.Option(rawValue: raw) else { return }
+        FullscreenAlertPause.pause(option, now: Date())
+        updateTitle()
+    }
+
+    @objc
+    func resumeAlertsAction() {
+        FullscreenAlertPause.resume()
+        updateTitle()
     }
 
     @objc

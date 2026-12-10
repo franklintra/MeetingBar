@@ -89,6 +89,8 @@ public struct MBEvent: Identifiable, Hashable, Sendable {
     public var isAllDay: Bool
     public let recurrent: Bool
     public var attendees: [MBEventAttendee] = []
+    /// Travel time set on the event in Calendar (EventKit only), in seconds.
+    public var travelTime: TimeInterval = 0
 
     init(id: String,
          scriptIdentifier: String? = nil,

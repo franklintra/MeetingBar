@@ -136,6 +136,15 @@ public class CalendarSync: ObservableObject {
 
     private func configureProvider(_ providerName: EventStoreProvider) async {
         subscribeToRepositoryStoreChanges()
+        // Franklin's fork: settings can be carried over without onboarding, so
+        // ask macOS for calendar access at launch if it was never asked. The
+        // prompt must not hold up launch, so it runs in its own task.
+        if providerName == .macOSEventKit, EventKitReadAccessError.current() == .notDetermined {
+            Task { [weak self] in
+                try? await self?.repository.signIn()
+                self?.refreshSubject.send()
+            }
+        }
     }
 
     private func subscribeToRepositoryStoreChanges() {

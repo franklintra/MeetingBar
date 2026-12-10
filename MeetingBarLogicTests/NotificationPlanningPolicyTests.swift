@@ -325,4 +325,37 @@ final class NotificationPlannerTests: XCTestCase {
         let identities = plans.map(\.identity)
         XCTAssertEqual(Set(identities).count, identities.count)
     }
+
+    // MARK: - Franklin's fork: travel time
+
+    func testFullscreenFiresEarlierByTravelTimeWhenIncluded() {
+        var travelling = event(id: "travel", startsIn: 3600)
+        travelling.travelTime = 1200
+        let settings = NotificationPlanningSettings(
+            eventStart: .disabled,
+            eventEnd: .disabled,
+            fullscreen: .init(enabled: true, offset: 600),
+            autoJoin: .disabled,
+            scriptOnStart: .disabled,
+            dismissedEventIDs: [],
+            fullscreenIncludesTravelTime: true
+        )
+        let plan = NotificationPlanner.plan(events: [travelling], settings: settings, now: now)
+        XCTAssertEqual(plan.map(\.fireDate), [now.addingTimeInterval(3600 - 600 - 1200)])
+    }
+
+    func testFullscreenIgnoresTravelTimeWhenExcluded() {
+        var travelling = event(id: "travel", startsIn: 3600)
+        travelling.travelTime = 1200
+        let settings = NotificationPlanningSettings(
+            eventStart: .disabled,
+            eventEnd: .disabled,
+            fullscreen: .init(enabled: true, offset: 600),
+            autoJoin: .disabled,
+            scriptOnStart: .disabled,
+            dismissedEventIDs: []
+        )
+        let plan = NotificationPlanner.plan(events: [travelling], settings: settings, now: now)
+        XCTAssertEqual(plan.map(\.fireDate), [now.addingTimeInterval(3600 - 600)])
+    }
 }

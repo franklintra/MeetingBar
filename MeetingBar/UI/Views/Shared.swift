@@ -6,6 +6,7 @@
 //  Copyright © 2021 Andrii Leitsius. All rights reserved.
 //
 
+import AppKit
 import Defaults
 import Foundation
 import LaunchAtLogin
@@ -24,6 +25,9 @@ private struct TimeBeforeEventPickerRow: View {
             Text("general_one_minute_before".loco()).tag(TimeBeforeEvent.minuteBefore)
             Text("general_three_minute_before".loco()).tag(TimeBeforeEvent.threeMinuteBefore)
             Text("general_five_minute_before".loco()).tag(TimeBeforeEvent.fiveMinuteBefore)
+            Text("general_ten_minutes_before".loco()).tag(TimeBeforeEvent.tenMinutesBefore)
+            Text("general_fifteen_minutes_before".loco()).tag(TimeBeforeEvent.fifteenMinutesBefore)
+            Text("general_thirty_minutes_before".loco()).tag(TimeBeforeEvent.thirtyMinutesBefore)
         }
         .labelsHidden()
         .fixedSize()
@@ -76,6 +80,52 @@ struct FullscreenNotificationPicker: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             .padding(.leading, 16)
+    }
+}
+
+/// Options of the fullscreen alert: travel time, sound, snooze buttons,
+/// auto-close and the menu bar icon.
+struct FullscreenAlertOptionsPicker: View {
+    @Default(.fullscreenIncludesTravelTime) var includesTravelTime
+    @Default(.fullscreenAlertSound) var sound
+    @Default(.fullscreenSnooze1Minutes) var snooze1
+    @Default(.fullscreenSnooze2Minutes) var snooze2
+    @Default(.fullscreenAutoCloseMinutes) var autoClose
+    @Default(.menuBarIconOnly) var menuBarIconOnly
+
+    private static let systemSounds = [
+        "Basso", "Blow", "Bottle", "Frog", "Funk", "Glass", "Hero", "Morse",
+        "Ping", "Pop", "Purr", "Sosumi", "Submarine", "Tink"
+    ]
+
+    var body: some View {
+        Toggle("preferences_fullscreen_alert_travel_time".loco(), isOn: $includesTravelTime)
+
+        Picker("preferences_fullscreen_alert_sound".loco(), selection: $sound) {
+            Text("preferences_fullscreen_alert_sound_none".loco()).tag("")
+            ForEach(Self.systemSounds, id: \.self) { name in
+                Text(name).tag(name)
+            }
+        }
+        .onChange(of: sound) { name in
+            if !name.isEmpty { NSSound(named: NSSound.Name(name))?.play() }
+        }
+
+        Stepper(value: $snooze1, in: 1...120) {
+            Text("preferences_fullscreen_alert_snooze_1".loco(snooze1))
+        }
+        Stepper(value: $snooze2, in: 1...120) {
+            Text("preferences_fullscreen_alert_snooze_2".loco(snooze2))
+        }
+
+        Picker("preferences_fullscreen_alert_auto_close".loco(), selection: $autoClose) {
+            Text("preferences_fullscreen_alert_auto_close_never".loco()).tag(0)
+            ForEach([5, 10, 15, 30, 60], id: \.self) { minutes in
+                Text("preferences_fullscreen_alert_minutes".loco(minutes)).tag(minutes)
+            }
+        }
+
+        Toggle("preferences_menu_bar_icon_only".loco(), isOn: $menuBarIconOnly)
     }
 }
 

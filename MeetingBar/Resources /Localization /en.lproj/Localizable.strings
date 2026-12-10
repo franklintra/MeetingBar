@@ -427,3 +427,41 @@
 // MARK: - What's New
 
 "changelog_full_release_notes" = "Full release notes on GitHub";
+
+/* Franklin's fork: fullscreen alert */
+"general_ten_minutes_before" = "10 minutes before";
+"general_fifteen_minutes_before" = "15 minutes before";
+"general_thirty_minutes_before" = "30 minutes before";
+"fullscreen_alert_close" = "Close";
+"fullscreen_alert_snooze" = "Snooze";
+"fullscreen_alert_snooze_after_one_minute" = "after 1 minute";
+"fullscreen_alert_snooze_after_minutes" = "after %d minutes";
+"fullscreen_alert_snooze_until_start" = "when the event starts";
+"fullscreen_alert_custom_snooze" = "Custom snooze time";
+"fullscreen_alert_will_start" = "The event will start %@";
+"fullscreen_alert_started" = "The event started %@";
+"fullscreen_alert_starts_now" = "The event starts now";
+"fullscreen_alert_view_notes" = "View notes";
+"fullscreen_alert_show_in_calendar" = "Show event in Calendar";
+"fullscreen_alert_join_help" = "Join call (⌘J)";
+"fullscreen_alert_travel_time" = "%@ travel time";
+"fullscreen_alert_current_time" = "Current time";
+"status_bar_pause_alerts" = "Pause Alerts";
+"status_bar_pause_alerts_15_minutes" = "15 minutes";
+"status_bar_pause_alerts_30_minutes" = "30 minutes";
+"status_bar_pause_alerts_1_hour" = "1 hour";
+"status_bar_pause_alerts_today" = "Today";
+"status_bar_pause_alerts_indefinitely" = "Indefinitely";
+"status_bar_resume_alerts" = "Resume Alerts";
+"status_bar_alerts_paused" = "Alerts paused";
+"status_bar_alerts_paused_until" = "Alerts paused until %@";
+"preferences_fullscreen_alert_title" = "Fullscreen alert";
+"preferences_fullscreen_alert_travel_time" = "Include travel time";
+"preferences_fullscreen_alert_sound" = "Sound";
+"preferences_fullscreen_alert_sound_none" = "None";
+"preferences_fullscreen_alert_snooze_1" = "Snooze 1: %d min";
+"preferences_fullscreen_alert_snooze_2" = "Snooze 2: %d min";
+"preferences_fullscreen_alert_auto_close" = "Close alerts after";
+"preferences_fullscreen_alert_auto_close_never" = "Never";
+"preferences_fullscreen_alert_minutes" = "%d minutes";
+"preferences_menu_bar_icon_only" = "Show only a bell in the menu bar";

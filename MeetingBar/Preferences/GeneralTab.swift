@@ -17,10 +17,6 @@ struct GeneralTab: View {
 
     var body: some View {
         PreferencesGroupedForm {
-            Section {
-                PatronageAppSection(patronageService: patronageService)
-            }
-
             Section(header: Text("preferences_section_general_settings_title".loco())) {
                 LaunchAtLoginANDPreferredLanguagePicker()
 

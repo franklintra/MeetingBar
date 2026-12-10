@@ -1,3 +1,14 @@
+> **Franklin's fork** (branch `franklin`, bundle id `com.franklintra.meetingbar`).
+> MeetingBar here is a fullscreen meeting reminder first: an alert covers the
+> screen 10 minutes before each timed event of the selected calendars (all-day,
+> declined and canceled events never alert), with Join, Close, snooze (1 min,
+> 5 min, until the event starts, custom), notes and "show in Calendar". Travel
+> time from Calendar moves the alert earlier. Keys, enabled one second after
+> the alert appears: Esc/Return close, ⌘1 ⌘2 ⌘3 snooze, ⌘J join, N notes.
+> The menu bar shows only a bell, with "Pause Alerts" in its menu. The fork
+> has no network entitlement, no StoreKit patronage, no "Rate app" or
+> "What's new" items and no system notifications by default.
+
 [![Stand With Ukraine](https://raw.githubusercontent.com/vshymanskyy/StandWithUkraine/main/banner-direct-single.svg)](https://stand-with-ukraine.pp.ua)
 
 [![GitHub license](https://img.shields.io/github/license/leits/MeetingBar.svg)](https://github.com/leits/MeetingBar/blob/master/LICENSE)

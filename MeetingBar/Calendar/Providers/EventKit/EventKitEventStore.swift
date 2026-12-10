@@ -284,7 +284,7 @@ func mbEvent(from rawEvent: EKEvent, calendar: MBCalendar, customRegexes: [Strin
     // dedup collapsing them (34293d6) without eating recurring occurrences.
     // The raw calendarItemIdentifier is still handed to meetingStart scripts
     // via scriptIdentifier so existing user scripts keep their id format.
-    return MBEvent(
+    var event = MBEvent(
         id: "\(rawEvent.calendarItemIdentifier):\(Int(rawEvent.startDate.timeIntervalSince1970))",
         scriptIdentifier: rawEvent.calendarItemIdentifier,
         lastModifiedDate: rawEvent.lastModifiedDate,
@@ -303,6 +303,19 @@ func mbEvent(from rawEvent: EKEvent, calendar: MBCalendar, customRegexes: [Strin
         calendar: calendar,
         customRegexes: customRegexes
     )
+    event.travelTime = eventKitTravelTime(rawEvent)
+    return event
+}
+
+/// Calendar's "travel time" is not public EventKit API, but EKEvent answers
+/// the `travelTime` key (seconds). Read it defensively: a missing key must
+/// never crash, so check the selector first.
+func eventKitTravelTime(_ rawEvent: EKEvent) -> TimeInterval {
+    let selector = NSSelectorFromString("travelTime")
+    guard rawEvent.responds(to: selector),
+          let value = rawEvent.value(forKey: "travelTime") as? NSNumber
+    else { return 0 }
+    return max(value.doubleValue, 0)
 }
 
 func eventKitCalendarOpenURL(for identifier: String) -> URL? {

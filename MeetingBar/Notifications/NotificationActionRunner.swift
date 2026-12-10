@@ -41,7 +41,7 @@ final class NotificationActionRunner {
     ) {
         for event in events where shouldConsiderActionEvent(event, settings: settings) {
             for kind in NotificationKind.inAppActions {
-                let action = actionSettings(for: kind, settings: settings)
+                let action = actionSettings(for: kind, event: event, settings: settings)
                 guard action.enabled else { continue }
                 let plan = PlannedNotification(
                     eventID: event.id,
@@ -65,7 +65,7 @@ final class NotificationActionRunner {
     func fire(
         plan: PlannedNotification, event: MBEvent, settings: NotificationPlanningSettings, now: Date
     ) {
-        let action = actionSettings(for: plan.kind, settings: settings)
+        let action = actionSettings(for: plan.kind, event: event, settings: settings)
         fireAction(plan: plan, event: event, action: action, settings: settings, now: now)
     }
 
@@ -117,11 +117,12 @@ final class NotificationActionRunner {
 
     private func actionSettings(
         for kind: NotificationKind,
+        event: MBEvent,
         settings: NotificationPlanningSettings
     ) -> NotificationPlanningSettings.Action {
         switch kind {
         case .fullscreen:
-            return settings.fullscreen
+            return settings.fullscreenAction(travelTime: event.travelTime)
         case .autoJoin:
             return settings.autoJoin
         case .scriptOnStart:

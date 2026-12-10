@@ -4,6 +4,7 @@
 //
 
 import AppKit
+import Defaults
 import SwiftUI
 
 enum FullscreenNotificationScreenSelectionPolicy {
@@ -44,10 +45,18 @@ enum FullscreenNotificationRepositionPolicy {
 }
 
 final class FullscreenNotificationWindow: NSWindow {
+    /// Keyboard shortcuts of the alert. Keys are ignored for a moment after the
+    /// alert appears, so a keystroke meant for another app cannot dismiss it.
+    var keyHandler: (@MainActor (NSEvent) -> Bool)?
+    var acceptsKeysAfter = Date.distantPast
+    var onClose: (@MainActor () -> Void)?
+
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
 
     override func keyDown(with event: NSEvent) {
+        guard Date() >= acceptsKeysAfter else { return }
+        if let keyHandler, keyHandler(event) { return }
         if FullscreenNotificationKeyboardPolicy.shouldDismiss(keyCode: event.keyCode) {
             close()
             return
@@ -55,8 +64,25 @@ final class FullscreenNotificationWindow: NSWindow {
         super.keyDown(with: event)
     }
 
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard Date() >= acceptsKeysAfter else { return true }
+        if event.modifierFlags.contains(.command), let keyHandler, keyHandler(event) {
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+
     override func cancelOperation(_ sender: Any?) {
+        guard Date() >= acceptsKeysAfter else { return }
         close()
+    }
+
+    override func close() {
+        let callback = onClose
+        onClose = nil
+        keyHandler = nil
+        super.close()
+        callback?()
     }
 }
 
@@ -123,6 +149,12 @@ final class WindowCoordinator {
     /// Whether the coordinator is already observing screen-parameter changes.
     /// The observer is registered lazily on the first fullscreen notification.
     private var isObservingScreenParameters = false
+
+    /// Pending "show again" timers of snoozed alerts, by event id.
+    private var snoozeTasks: [String: Task<Void, Never>] = [:]
+    /// Auto-close timers and event ids of the open alerts, by window.
+    private var autoCloseTasks: [ObjectIdentifier: Task<Void, Never>] = [:]
+    private var openAlertEventIDs: [ObjectIdentifier: String] = [:]
 
     func openOnboardingWindow(
         appModel: AppModel,
@@ -201,6 +233,14 @@ final class WindowCoordinator {
     /// screen, and tracks it so it can be moved if the display layout changes
     /// while it is showing.
     func openFullscreenNotificationWindow(event: MBEvent) {
+        // A new alert for the same event replaces a pending snooze of it.
+        cancelSnooze(eventID: event.id)
+        // Never stack two alerts for one event.
+        for case let open as FullscreenNotificationWindow in fullscreenNotificationWindows.allObjects
+        where openAlertEventIDs[ObjectIdentifier(open)] == event.id {
+            open.close()
+        }
+
         let screenFrame = preferredFullscreenScreen()?.frame
             ?? NSRect(x: 0, y: 0, width: 800, height: 600)
 
@@ -210,22 +250,63 @@ final class WindowCoordinator {
             backing: .buffered,
             defer: false
         )
+        window.isReleasedWhenClosed = false
 
-        window.contentView = NSHostingView(
-            rootView: FullscreenNotification(event: event, window: window))
+        let windowID = ObjectIdentifier(window)
+        let actions = FullscreenAlertActions(
+            close: { [weak window] in window?.close() },
+            join: { [weak window] in
+                MeetingOpener.open(event: event)
+                window?.close()
+            },
+            snooze: { [weak self, weak window] minutes in
+                window?.close()
+                self?.snoozeFullscreenNotification(event: event, minutes: minutes)
+            },
+            showInCalendar: { [weak window] in
+                if let url = event.calendarOpenURL {
+                    window?.close()
+                    NSWorkspace.shared.open(url)
+                }
+            }
+        )
+        let model = FullscreenAlertModel(event: event, actions: actions)
+        window.contentView = NSHostingView(rootView: FullscreenNotification(model: model))
+        window.keyHandler = { [weak model] key in
+            model?.handleKey(key) ?? false
+        }
+        window.acceptsKeysAfter = Date().addingTimeInterval(1)
         window.appearance = NSAppearance(named: .darkAqua)
-        window.collectionBehavior = .moveToActiveSpace
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.hasShadow = false
+        // Show over every Space, full-screen apps included.
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
         window.titlebarAppearsTransparent = true
         window.styleMask.insert(.fullSizeContentView)
         window.title = "Meetingbar Fullscreen Notification"
-        window.level = .screenSaver
+        window.level = .statusBar
 
         // Track the window and start observing display changes so the alert can
         // be moved onto the right screen if monitors are connected/disconnected
         // while it is showing.
         fullscreenNotificationWindows.add(window)
+        openAlertEventIDs[windowID] = event.id
         startObservingScreenParametersIfNeeded()
+
+        let autoCloseMinutes = Defaults[.fullscreenAutoCloseMinutes]
+        if autoCloseMinutes > 0 {
+            autoCloseTasks[windowID] = Task { @MainActor [weak window] in
+                try? await Task.sleep(nanoseconds: UInt64(autoCloseMinutes) * 60 * NSEC_PER_SEC)
+                guard !Task.isCancelled else { return }
+                window?.close()
+            }
+        }
+        window.onClose = { [weak self] in
+            self?.autoCloseTasks.removeValue(forKey: windowID)?.cancel()
+            self?.openAlertEventIDs[windowID] = nil
+        }
 
         let controller = NSWindowController(window: window)
         controller.showWindow(self)
@@ -234,6 +315,39 @@ final class WindowCoordinator {
         NSApplication.shared.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
+
+        playFullscreenAlertSound()
+    }
+
+    /// Shows the alert again after `minutes`, or when the event starts if
+    /// `minutes` is nil. Only the latest snooze of an event is kept.
+    func snoozeFullscreenNotification(event: MBEvent, minutes: Int?) {
+        cancelSnooze(eventID: event.id)
+        let delay: TimeInterval
+        if let minutes {
+            delay = TimeInterval(minutes * 60)
+        } else {
+            delay = max(event.startDate.timeIntervalSinceNow, 0)
+        }
+        snoozeTasks[event.id] = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(delay * Double(NSEC_PER_SEC)))
+            guard !Task.isCancelled, let self else { return }
+            self.snoozeTasks[event.id] = nil
+            // Nothing to remind about once the event is over.
+            guard event.endDate > Date() else { return }
+            self.openFullscreenNotificationWindow(event: event)
+        }
+    }
+
+    private func cancelSnooze(eventID: String) {
+        snoozeTasks.removeValue(forKey: eventID)?.cancel()
+    }
+
+    private func playFullscreenAlertSound() {
+        let name = Defaults[.fullscreenAlertSound]
+        guard !name.isEmpty, let sound = NSSound(named: NSSound.Name(name)) else { return }
+        sound.volume = 1
+        sound.play()
     }
 
     /// Uses the same precedence whether the window is being opened or

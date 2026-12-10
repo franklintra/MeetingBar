@@ -35,23 +35,41 @@ extension Defaults.Keys {
 
     static let onboardingCompleted = Key<Bool>("onboardingCompleted", default: false)
 
+    // Franklin's fork: include tomorrow, so an alert due just before
+    // midnight for an event just after it is not missed.
     static let showEventsForPeriod = Key<ShowEventsForPeriod>(
-        "showEventsForPeriod", default: .today)
-    static let joinEventNotification = Key<Bool>("joinEventNotification", default: true)
+        "showEventsForPeriod", default: .today_n_tomorrow)
+    // Franklin's fork: the fullscreen alert replaces system notifications,
+    // so start and end notifications are off by default.
+    static let joinEventNotification = Key<Bool>("joinEventNotification", default: false)
     static let joinEventNotificationTime = Key<TimeBeforeEvent>(
         "joinEventNotificationTime", default: .atStart)
 
-    static let endOfEventNotification = Key<Bool>("endOfEventNotification", default: true)
+    static let endOfEventNotification = Key<Bool>("endOfEventNotification", default: false)
     static let endOfEventNotificationTime = Key<TimeBeforeEventEnd>(
         "endOfEventNotificationTime", default: .atEnd)
 
-    static let fullscreenNotification = Key<Bool>("fullscreenNotification", default: false)
+    static let fullscreenNotification = Key<Bool>("fullscreenNotification", default: true)
     static let fullscreenNotificationTime = Key<TimeBeforeEvent>(
-        "fullscreenNotificationTime", default: .atStart)
+        "fullscreenNotificationTime", default: .tenMinutesBefore)
     static let fullscreenNotificationsForEventsWithoutMeetingLink = Key<Bool>(
         "fullscreenNotificationsForEventsWithoutMeetingLink",
-        default: false
+        default: true
     )
+    /// Fire the fullscreen alert earlier by the event's Calendar travel time.
+    static let fullscreenIncludesTravelTime = Key<Bool>(
+        "fullscreenIncludesTravelTime", default: true)
+    /// The two quick snooze buttons of the fullscreen alert, in minutes.
+    static let fullscreenSnooze1Minutes = Key<Int>("fullscreenSnooze1Minutes", default: 1)
+    static let fullscreenSnooze2Minutes = Key<Int>("fullscreenSnooze2Minutes", default: 5)
+    /// Close an unanswered fullscreen alert after this many minutes (0 = never).
+    static let fullscreenAutoCloseMinutes = Key<Int>("fullscreenAutoCloseMinutes", default: 15)
+    /// Fullscreen alerts are paused until this date (distantFuture = until resumed).
+    static let fullscreenAlertsPausedUntil = Key<Date?>("fullscreenAlertsPausedUntil", default: nil)
+    /// System sound played when a fullscreen alert appears ("" = silent).
+    static let fullscreenAlertSound = Key<String>("fullscreenAlertSound", default: "Glass")
+    /// Show only a bell in the menu bar, no event title or time.
+    static let menuBarIconOnly = Key<Bool>("menuBarIconOnly", default: true)
     static let processedEventsForFullscreenNotification = Key<[ProcessedEvent]>(
         "processedEventsForFullscreenNotification", default: [])
 

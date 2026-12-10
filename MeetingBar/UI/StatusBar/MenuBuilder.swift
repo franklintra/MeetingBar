@@ -489,39 +489,9 @@ struct MenuBuilder {
     func buildPreferencesSection() -> [NSMenuItem] {
         var items: [NSMenuItem] = []
 
-        let showChangelogItem = compareVersions(
-            state.appMajorVersion, state.lastRevisedMajorVersion)
-
-        if showChangelogItem {
-            let changelogItem = NSMenuItem(
-                title: "status_bar_whats_new".loco(),
-                action: #selector(StatusBarItemController.openChangelogAction),
-                keyEquivalent: ""
-            )
-            changelogItem.image = NSImage(named: NSImage.statusAvailableName)
-            changelogItem.target = target
-            items.append(changelogItem)
-        }
-
-        var showRateAppButton = true
-        if let installationDate {
-            let twoWeeksAfterInstallation = Calendar.current.date(
-                byAdding: .day,
-                value: 14,
-                to: installationDate
-            )!
-            showRateAppButton = now > twoWeeksAfterInstallation
-        }
-
-        if showRateAppButton {
-            let rateItem = NSMenuItem(
-                title: "status_bar_rate_app".loco(),
-                action: #selector(StatusBarItemController.rateApp),
-                keyEquivalent: ""
-            )
-            rateItem.target = target
-            items.append(rateItem)
-        }
+        // Franklin's fork: no "What's new" or "Rate app" items (both point to
+        // the upstream project); pause/resume the fullscreen alerts instead.
+        items.append(buildPauseAlertsItem())
 
         let preferencesItem = NSMenuItem(
             title: "\("status_bar_preferences".loco())…",
@@ -540,6 +510,42 @@ struct MenuBuilder {
         items.append(quitItem)
 
         return items
+    }
+
+    func buildPauseAlertsItem() -> NSMenuItem {
+        if let until = FullscreenAlertPause.pausedUntil(now: now) {
+            let item = NSMenuItem(
+                title: FullscreenAlertPause.pausedTitle(until: until),
+                action: nil,
+                keyEquivalent: ""
+            )
+            let submenu = NSMenu()
+            let resume = NSMenuItem(
+                title: "status_bar_resume_alerts".loco(),
+                action: #selector(StatusBarItemController.resumeAlertsAction),
+                keyEquivalent: ""
+            )
+            resume.target = target
+            submenu.addItem(resume)
+            item.submenu = submenu
+            item.image = NSImage(systemSymbolName: "bell.slash", accessibilityDescription: nil)
+            return item
+        }
+
+        let item = NSMenuItem(title: "status_bar_pause_alerts".loco(), action: nil, keyEquivalent: "")
+        let submenu = NSMenu()
+        for option in FullscreenAlertPause.Option.allCases {
+            let optionItem = NSMenuItem(
+                title: option.title,
+                action: #selector(StatusBarItemController.pauseAlertsAction(sender:)),
+                keyEquivalent: ""
+            )
+            optionItem.representedObject = option.rawValue
+            optionItem.target = target
+            submenu.addItem(optionItem)
+        }
+        item.submenu = submenu
+        return item
     }
 
     // MARK: Bookmarks section -------------------------------------------------

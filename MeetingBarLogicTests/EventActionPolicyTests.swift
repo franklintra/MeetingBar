@@ -82,6 +82,17 @@ final class EventActionPolicyTests: XCTestCase {
         )
     }
 
+    func testJoinableAllDayEventIsIneligibleForFullscreenNotification() {
+        XCTAssertFalse(
+            FullscreenNotificationEligibilityPolicy.isEligible(
+                hasMeetingLink: true,
+                isAllDay: true,
+                fullscreenNotificationsEnabled: true,
+                includesEventsWithoutMeetingLink: true
+            )
+        )
+    }
+
     func testCleanupExpiredDropsEndedEntries() {
         let processed = [
             EventActionProcessedEvent(id: "ended", lastModifiedDate: nil, eventEndDate: now.addingTimeInterval(-1)),

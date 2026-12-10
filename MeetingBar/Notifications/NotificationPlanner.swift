@@ -45,6 +45,9 @@ struct NotificationPlanningEvent: Equatable, Sendable {
     let participationStatus: ParticipationStatus
     let isAllDay: Bool
     let hasMeetingLink: Bool
+    /// Travel time from the calendar, in seconds. Fullscreen alerts can fire
+    /// this much earlier so there is time to leave.
+    var travelTime: TimeInterval = 0
 }
 
 struct NotificationPlanningSettings: Equatable, Sendable {
@@ -63,6 +66,8 @@ struct NotificationPlanningSettings: Equatable, Sendable {
     let scriptOnStart: Action
     let dismissedEventIDs: Set<String>
     let fullscreenNotificationsForEventsWithoutMeetingLink: Bool
+    /// Whether fullscreen alerts fire earlier by the event's travel time.
+    let fullscreenIncludesTravelTime: Bool
 
     /// Whether to hide the event title in notifications (replaced with a generic label).
     let hideMeetingTitle: Bool
@@ -79,6 +84,7 @@ struct NotificationPlanningSettings: Equatable, Sendable {
         scriptOnStart: Action,
         dismissedEventIDs: Set<String>,
         fullscreenNotificationsForEventsWithoutMeetingLink: Bool = false,
+        fullscreenIncludesTravelTime: Bool = false,
         hideMeetingTitle: Bool = false,
         eventStartBody: String = "",
         eventEndBody: String = ""
@@ -91,9 +97,19 @@ struct NotificationPlanningSettings: Equatable, Sendable {
         self.dismissedEventIDs = dismissedEventIDs
         self.fullscreenNotificationsForEventsWithoutMeetingLink =
             fullscreenNotificationsForEventsWithoutMeetingLink
+        self.fullscreenIncludesTravelTime = fullscreenIncludesTravelTime
         self.hideMeetingTitle = hideMeetingTitle
         self.eventStartBody = eventStartBody
         self.eventEndBody = eventEndBody
+    }
+}
+
+extension NotificationPlanningSettings {
+    /// The fullscreen action for one event: travel time, when included,
+    /// moves the alert earlier by that much.
+    func fullscreenAction(travelTime: TimeInterval) -> Action {
+        guard fullscreenIncludesTravelTime, travelTime > 0 else { return fullscreen }
+        return Action(enabled: fullscreen.enabled, offset: fullscreen.offset + travelTime)
     }
 }
 
@@ -129,8 +145,9 @@ enum NotificationPlanner {
                     settings.fullscreenNotificationsForEventsWithoutMeetingLink
             ) {
                 appendIfDue(
-                    .fullscreen, anchor: event.startDate, action: settings.fullscreen, event: event,
-                    now: now, into: &planned)
+                    .fullscreen, anchor: event.startDate,
+                    action: settings.fullscreenAction(travelTime: event.travelTime),
+                    event: event, now: now, into: &planned)
             }
             appendIfDue(
                 .autoJoin, anchor: event.startDate, action: settings.autoJoin, event: event,
